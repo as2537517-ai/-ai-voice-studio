@@ -1,0 +1,91 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Voice Studio</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101323;color:white;font-family:Arial;padding:20px}
+main{max-width:650px;margin:35px auto}
+h1{text-align:center;color:#a995ff}
+p{text-align:center;color:#bbb}
+.card{background:#20263b;padding:22px;border-radius:18px;margin-top:25px}
+textarea,select,input{width:100%;padding:13px;margin:12px 0;border-radius:9px;border:1px solid #515875;background:#11172a;color:white}
+textarea{height:170px}
+button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:10px;background:#8068ff;color:white;font-size:16px;font-weight:bold}
+.secondary{background:#414962}
+audio{width:100%;margin-top:15px}
+</style>
+</head>
+<body>
+<main>
+<h1>🎙 AI Voice Studio</h1>
+<p>Free Text to Speech Studio</p>
+<div class="card">
+<h2>Text to Voice</h2>
+<textarea id="text" placeholder="Write or paste your script here..."></textarea>
+<p id="count">0 characters</p>
+<label>Select Available Voice</label>
+<select id="voices"></select>
+<label>Voice Speed</label>
+<input id="speed" type="range" min="0.5" max="2" step="0.1" value="1">
+<label>Voice Pitch</label>
+<input id="pitch" type="range" min="0.5" max="2" step="0.1" value="1">
+<button onclick="speak()">▶ Generate Voice</button>
+<button class="secondary" onclick="pauseVoice()">Pause / Resume</button>
+<button class="secondary" onclick="stopVoice()">Stop</button>
+<p id="status">Ready!</p>
+</div>
+</main>
+<script>
+const textBox=document.getElementById("text");
+const voiceBox=document.getElementById("voices");
+let available=[];
+function loadVoices(){
+ available=speechSynthesis.getVoices();
+ voiceBox.innerHTML="";
+ available.forEach((v,i)=>{
+ let o=document.createElement("option");
+ o.value=i;
+ o.textContent=v.name+" — "+v.lang;
+ voiceBox.appendChild(o);
+ });
+}
+speechSynthesis.onvoiceschanged=loadVoices;
+loadVoices();
+textBox.addEventListener("input",()=>{
+ document.getElementById("count").textContent=
+ textBox.value.length+" characters";
+});
+function speak(){
+ let text=textBox.value.trim();
+ if(!text)return alert("Please enter your text");
+ if(!available.length)loadVoices();
+ speechSynthesis.cancel();
+ let msg=new SpeechSynthesisUtterance(text);
+ msg.voice=available[voiceBox.value]||null;
+ msg.rate=Number(document.getElementById("speed").value);
+ msg.pitch=Number(document.getElementById("pitch").value);
+ msg.onstart=()=>statusText("Speaking...");
+ msg.onend=()=>statusText("Finished!");
+ msg.onerror=()=>statusText("Voice error");
+ speechSynthesis.speak(msg);
+}
+function statusText(s){
+ document.getElementById("status").textContent=s;
+}
+function pauseVoice(){
+ if(speechSynthesis.speaking){
+ if(speechSynthesis.paused)speechSynthesis.resume();
+ else speechSynthesis.pause();
+ }
+}
+function stopVoice(){
+ speechSynthesis.cancel();
+ statusText("Stopped");
+}
+</script>
+</body>
+</html>
